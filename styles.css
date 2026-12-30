@@ -179,3 +179,16 @@ dialog {max-height:92dvh;overscroll-behavior:contain}
   #picker p {margin-top:12px;line-height:1.25}
   #picker .close {top:5px}
 }
+
+.stage { position:relative }
+#board[inert] { filter:brightness(.65) }
+#start:not([hidden]) {
+  position:absolute; z-index:8; display:flex; justify-content:center; gap:10px;
+  min-width:clamp(142px,45cqw,194px); min-height:clamp(50px,10cqh,66px);
+  border:2px solid #fff5ad; border-radius:32px;
+  background:linear-gradient(#fff399,#ffce34 48%,#ffab12);
+  box-shadow:0 5px #c9650c,0 8px 0 2px #10285a,0 12px 22px #031d54aa;
+  font-size:clamp(23px,6cqw,30px); font-weight:700; color:#122f66;
+}
+#start[hidden] { display:none }
+#start:focus-visible { outline:3px solid white; outline-offset:7px }

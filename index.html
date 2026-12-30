@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#68c9ff">
   <meta name="description" content="Slide and match bright orbs across 15 timed puzzles.">
   <title>Brix Match</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -44,6 +44,10 @@
     </section>
     <section class="stage">
       <div id="board" role="group" aria-label="Puzzle board" aria-describedby="hint" tabindex="0"></div>
+      <button id="start" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3v18l15-9Z"/></svg>
+        Start
+      </button>
     </section>
     <section class="controls" aria-label="Game controls">
       <button id="undo" disabled title="Undo (Z)"><svg viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12H9M9 4 4 9l5 5"/></svg>Undo</button>
@@ -81,6 +85,6 @@
   <script src="art.js"></script>
   <script src="levels.js"></script>
   <script src="engine.js"></script>
-  <script src="game.js"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>

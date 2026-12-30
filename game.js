@@ -2,35 +2,83 @@
 const $ = id => document.getElementById(id)
 const board = $('board')
 const effects = {}
+let started = false
 const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
 const fine = matchMedia('(pointer:fine), (hover:hover)')
 let sound = true
 try { sound = localStorage.getItem('brix-match.sound') !== 'off' } catch {}
-$('sound').setAttribute('aria-pressed',sound)
+let blocked = false
+function syncSound() {
+  const enabled = sound && !blocked
+  const button = $('sound')
+  button.setAttribute('aria-pressed',String(enabled))
+  button.title = enabled ? 'Mute sound' : 'Enable sound'
+  button.setAttribute('aria-label',button.title)
+}
+syncSound()
 const volumes = {
   move:.35, push:.7, target:.7, undo:.7, restart:.7, complete:.7,
   impact:.42, land:.4, blocked:.36, tick:.34, timeout:.63
 }
 for (const [name,volume] of Object.entries(volumes)) {
-  const audio = new Audio('assets/sfx/'+name+'.wav')
+  const file = name==='impact' ? 'impact.wav?v=2' : name+'.wav'
+  const audio = new Audio('assets/sfx/'+file)
   audio.preload = 'auto'
   audio.volume = volume
   effects[name] = audio
+}
+// The lift can hit a wall before the player moves. Prime its own media
+// element, since mobile browsers can grant playback per element.
+const impactStart = .1 // silent lead-in in impact.wav
+let liftReady = false
+function playbackFailed(error) {
+  if (error.name!=='NotAllowedError' || !sound) return
+  liftReady = false
+  blocked = true
+  syncSound()
+}
+effects.impact.addEventListener('playing',()=>{
+  if (!sound) return
+  liftReady = true
+  blocked = false
+  syncSound()
+})
+async function prepareLift() {
+  const audio = effects.impact
+  if (liftReady || !audio.paused) return
+  try {
+    audio.currentTime = 0
+    await audio.play()
+    audio.pause()
+    audio.currentTime = impactStart
+  } catch (error) {
+    playbackFailed(error)
+  }
+}
+function activate(e) {
+  if (started && sound && !liftReady && e.isTrusted && !e.target.closest('#sound')) prepareLift()
+}
+for (const type of ['pointerdown','pointerup','touchend','keydown','click']) {
+  document.addEventListener(type,activate,true)
 }
 function play(name) {
   if (!sound) return
   const a = effects[name]
   // Holding an arrow against a wall should produce a tap, not a buzz.
   if (name==='blocked' && !a.paused) return
-  a.currentTime = 0
-  a.play().catch(()=>{}) // Autoplay may require an initial gesture.
+  a.currentTime = name==='impact' ? impactStart : 0
+  a.play().catch(error=>{
+    if (name==='impact') playbackFailed(error)
+  })
 }
 $('sound').onclick = ()=>{
-  sound = !sound
-  $('sound').setAttribute('aria-pressed',sound)
+  // A blocked speaker needs one tap to enable it, not two toggles.
+  sound = blocked || !sound
+  blocked = false
+  syncSound()
   try { localStorage.setItem('brix-match.sound',sound?'on':'off') } catch {}
   if (!sound) Object.values(effects).forEach(a=>a.pause())
-  else play('target')
+  else { prepareLift(); play('target') }
   focusBoard()
 }
 
@@ -38,7 +86,10 @@ let game, current, cursor, lift, gesture, last, keyboard = false
 const pieces = new Map()
 const moves = []
 const solved = new Set()
-function focusBoard() { board.focus({preventScroll:true}) }
+function focusBoard() {
+  const target = started ? board : $('start')
+  target.focus({preventScroll:true})
+}
 function position(el,point) {
   const left = 100*point.x/current.w+'%'
   const top = 100*point.y/(CELL*current.level.height)+'%'
@@ -110,6 +161,10 @@ function render() {
   cursor.classList.toggle('selected',!!b.selected)
   position(cursor,b.selected || b.coords(b.cursor))
   $('undo').disabled = !moves.length || game.phase!=='playing'
+  if (!started) {
+    text($('hint'),'Clear all the orbs before time runs out')
+    return
+  }
   const hint = b.selected
     ? (keyboard?'Use ← or → to slide · Space to release':'Tap to either side to slide · Tap the orb to release')
     : (keyboard?'Arrow keys to move · Space to pick up':fine.matches?'Click an orb or use the arrow keys and Space':'Swipe an orb left or right to match colors')
@@ -170,7 +225,7 @@ function restart() {
 $('undo').onclick = undo
 $('restart').onclick = restart
 
-function paused() { return document.hidden || !!document.querySelector('dialog[open]') }
+function paused() { return !started || document.hidden || !!document.querySelector('dialog[open]') }
 function showResult() {
   const over = game.phase==='over'
   const complete = game.phase==='complete'
@@ -194,6 +249,12 @@ function frame(now) {
     const falling = current.falling.size
     const count = current.balls.length
     const bounced = game.advance(Math.max(0,now-last))
+    if (bounced && lift && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      lift.animate([
+        {filter:'brightness(1.65)',boxShadow:'0 0 16px #95fff6'},
+        {filter:'brightness(1)',boxShadow:'0 0 12px #00efff80'}
+      ],180)
+    }
     const left = Math.ceil(game.time/1000)
     // Play at most one incidental cue per frame. Matches and results take priority.
     if (game.phase==='playing' && count===current.balls.length) {
@@ -242,7 +303,7 @@ for (const button of document.querySelectorAll('.close')) button.onclick = ()=>b
 for (const d of document.querySelectorAll('dialog')) {
   d.onclose = ()=>{
     last = performance.now()
-    if (!paused()) focusBoard()
+    if (!document.querySelector('dialog[open]')) focusBoard()
   }
 }
 
@@ -302,5 +363,21 @@ board.onpointerup = e=>{
   update()
 }
 
+$('start').onclick = ()=>{
+  if (started) return
+  if (sound) {
+    prepareLift()
+    play('move')
+  }
+  started = true
+  $('start').hidden = true
+  $('restart').disabled = false
+  board.inert = false
+  last = performance.now()
+  focusBoard()
+  requestAnimationFrame(frame)
+}
+
+board.inert = true
+$('restart').disabled = true
 begin()
-requestAnimationFrame(frame)
