@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#68c9ff">
+  <meta name="description" content="Slide and match bright orbs across 15 timed puzzles.">
+  <title>Brix Match</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="balloon"></div>
+    <div class="balloon distant"></div>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="speaker" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 13 12 3l10 10-3 3-5-5v11h-4V11l-5 5Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .8 6M4 4v6h6"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <h1><span>Brix <em>Match</em></span></h1>
+      <button id="sound" aria-label="Sound" title="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><use href="#speaker"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-10q7 7 0 14"/></svg>
+      </button>
+      <button id="help" aria-label="How to play" title="How to play">?</button>
+    </header>
+    <section class="stats" aria-label="Game status">
+      <button id="choose" aria-label="Choose level">
+        <svg viewBox="0 0 24 24" class="flag"><path d="M4 22V3m0 1h8l2 2h7v10h-7l-2-2H4Z" fill="currentColor"/></svg>
+        <span>Level<b id="level-stat"></b></span>
+      </button>
+      <div id="clock">
+        <svg viewBox="0 0 24 24" class="moves"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+        <span>Time<b id="time"></b></span>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" class="target"><path d="M6 3h12v5a6 6 0 0 1-12 0Zm0 2H2q0 7 6 7m10-7h4q0 7-6 7m-4 2v6m-5 1h10"/></svg>
+        <span>Score<b id="score"></b></span>
+      </div>
+    </section>
+    <section class="stage">
+      <div id="board" role="group" aria-label="Puzzle board" aria-describedby="hint" tabindex="0"></div>
+    </section>
+    <section class="controls" aria-label="Game controls">
+      <button id="undo" disabled title="Undo (Z)"><svg viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12H9M9 4 4 9l5 5"/></svg>Undo</button>
+      <button id="restart" title="Restart level (R)"><svg><use href="#reset"/></svg>Restart</button>
+    </section>
+    <p id="hint" role="status"></p>
+  </main>
+  <dialog id="picker" aria-labelledby="picker-title">
+    <button class="close" aria-label="Close">×</button>
+    <h2 id="picker-title">Select level</h2>
+    <div id="choices"></div>
+    <p>Choosing a level starts a new game and resets your score.</p>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <button class="close" aria-label="Close">×</button>
+    <h2 id="guide-title">How to play</h2>
+    <section><h3>Pick an orb</h3>
+      <p>Swipe an orb left or right to slide one space. Or tap an orb, then tap to its left or right. Tap it again to release it.</p>
+      <p>Using a keyboard? Move the cursor with the arrow keys. Press Space to pick up or release an orb.</p></section>
+    <section><h3>Make a match</h3>
+      <div class="demo" aria-hidden="true"><i class="gem A"></i><svg><use href="#arrow"/></svg><i class="gem A"></i></div>
+      <p>Matching orbs disappear when they touch horizontally or vertically. If only three of a color remain, try to connect all three together.</p></section>
+    <section><h3>Ride the lift</h3>
+      <p>Orbs fall through gaps. Ride the striped lift, then slide sideways to leave at an opening.</p></section>
+    <section><h3>Beat the clock</h3>
+      <p>Clear the board to score one point per second left. Undo (Z) restores a move but keeps the clock running. Restart (R) resets the current board and timer.</p></section>
+    <button class="primary close">Got it</button>
+  </dialog>
+  <dialog id="win" aria-labelledby="win-title">
+    <h2 id="win-title"></h2>
+    <p id="result"></p>
+    <button class="primary" id="advance"></button>
+    <button id="other">Select level</button>
+  </dialog>
+  <script src="art.js"></script>
+  <script src="levels.js"></script>
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
