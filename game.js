@@ -7,15 +7,21 @@ const fine = matchMedia('(pointer:fine), (hover:hover)')
 let sound = true
 try { sound = localStorage.getItem('brix-match.sound') !== 'off' } catch {}
 $('sound').setAttribute('aria-pressed',sound)
-for (const name of ['move','push','target','undo','restart','complete']) {
+const volumes = {
+  move:.35, push:.7, target:.7, undo:.7, restart:.7, complete:.7,
+  impact:.42, land:.4, blocked:.36, tick:.34, timeout:.63
+}
+for (const [name,volume] of Object.entries(volumes)) {
   const audio = new Audio('assets/sfx/'+name+'.wav')
   audio.preload = 'auto'
-  audio.volume = name==='move' ? .35 : .7
+  audio.volume = volume
   effects[name] = audio
 }
 function play(name) {
   if (!sound) return
   const a = effects[name]
+  // Holding an arrow against a wall should produce a tap, not a buzz.
+  if (name==='blocked' && !a.paused) return
   a.currentTime = 0
   a.play().catch(()=>{}) // Autoplay may require an initial gesture.
 }
@@ -129,7 +135,7 @@ function slide(dx) {
     moves.push(before)
     if (moves.length>250) moves.shift()
     play('push')
-  }
+  } else play('blocked')
   game.checkClear()
 }
 function undo() {
@@ -171,7 +177,7 @@ function showResult() {
   if (!over) {
     solved.add(current.level)
     play('complete')
-  }
+  } else play('timeout')
   $('score').textContent = game.score
   $('win-title').textContent = over?'Time’s up!':complete?'All 15 levels cleared!':'Level complete!'
   $('result').textContent = over?'Try this board again with a fresh timer.':'Total score · '+game.score
@@ -184,7 +190,17 @@ function update() {
 }
 function frame(now) {
   if (!paused() && game.phase==='playing') {
-    game.advance(Math.max(0,now-last))
+    const seconds = Math.ceil(game.time/1000)
+    const falling = current.falling.size
+    const count = current.balls.length
+    const bounced = game.advance(Math.max(0,now-last))
+    const left = Math.ceil(game.time/1000)
+    // Play at most one incidental cue per frame. Matches and results take priority.
+    if (game.phase==='playing' && count===current.balls.length) {
+      if (left<=3 && left<seconds) play('tick')
+      else if (bounced) play('impact')
+      else if (falling && !current.falling.size) play('land')
+    }
     update()
   }
   last = now
